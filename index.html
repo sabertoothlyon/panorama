@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Panorama Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9edef; --panel:#ffffff; --panel2:#f2f5f6; --ink:#16202a; --muted:#5d6d7a;
+    --line:#d5dde2; --accent:#e85d3d; --accent-ink:#ffffff; --teal:#0e8f83;
+    --stage:#0d1319; --chip:#eef3f5; --shadow:0 18px 44px rgba(18,32,44,.16);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1218; --panel:#151d26; --panel2:#1a242f; --ink:#edf3f6; --muted:#93a5b3;
+      --line:#27333f; --accent:#ff7350; --teal:#2dd4bf; --chip:#1d2833;
+      --shadow:0 18px 44px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,select,input{font:inherit;color:inherit}
+  button{min-height:40px;cursor:pointer}
+  .app{max-width:1440px;margin:0 auto;padding:14px clamp(12px,2.5vw,28px) 28px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .btn{
+    border:1px solid var(--line);background:var(--panel);border-radius:12px;
+    padding:9px 16px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn svg{flex:none}
+  .fileinfo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto;min-width:0}
+  .fileinfo .name{font-weight:700;font-size:14px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--chip);
+    border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap;
+  }
+  .chip.good{color:var(--teal);border-color:var(--teal)}
+
+  /* ---------- tabs ---------- */
+  .tabs{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px;
+  }
+  .tab{
+    border:0;background:transparent;border-radius:10px;padding:10px 6px;font-weight:700;
+    font-size:15px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
+  }
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+  .tab svg{flex:none}
+  @media (max-width:560px){ .tab{font-size:13.5px;gap:5px} .tab svg{display:none} }
+
+  /* ---------- workspace ---------- */
+  .workspace{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:16px;align-items:start}
+  @media (max-width:920px){ .workspace{grid-template-columns:minmax(0,1fr)} }
+
+  .stage{
+    position:relative;background:radial-gradient(120% 120% at 50% 30%,#1c2836 0%,var(--stage) 70%);
+    border-radius:20px;overflow:hidden;box-shadow:var(--shadow);aspect-ratio:16/10;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  @media (max-width:920px){ .stage{aspect-ratio:4/3.4} }
+  .stage.ig{aspect-ratio:auto;touch-action:auto;user-select:auto;-webkit-user-select:auto;background:var(--panel)}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+  #gl:active{cursor:grabbing}
+  .stage.ig #gl{display:none}
+  .hint{
+    position:absolute;left:12px;bottom:12px;z-index:3;pointer-events:none;
+    background:rgba(8,13,18,.62);color:#e8f0f4;border-radius:999px;padding:6px 12px;
+    font-size:12.5px;font-weight:600;backdrop-filter:blur(6px);
+  }
+  .stage.ig .hint{display:none}
+  .dropveil{
+    position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;
+    background:rgba(10,18,26,.72);color:#fff;font-weight:800;font-size:22px;text-align:center;padding:20px;
+    border:3px dashed rgba(255,255,255,.6);border-radius:20px;
+  }
+  body.dragging .dropveil{display:flex}
+
+  /* instagram panel */
+  #igPanel{display:none;padding:14px}
+  .stage.ig #igPanel{display:block}
+  .ig-overview-label{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 6px;letter-spacing:.02em}
+  #igOverview{width:100%;display:block;border-radius:10px;background:#0d1319}
+  .ig-thumbs{display:grid;gap:8px;margin-top:12px}
+  .ig-thumb{position:relative;border-radius:10px;overflow:hidden;background:#0d1319;border:1px solid var(--line);padding:0;display:block;width:100%}
+  .ig-thumb img{width:100%;height:100%;display:block;object-fit:cover}
+  .ig-thumb .num{
+    position:absolute;left:6px;top:6px;background:rgba(8,13,18,.7);color:#fff;border-radius:999px;
+    font-family:"IBM Plex Mono",monospace;font-size:12px;padding:3px 9px;pointer-events:none;
+  }
+  .ig-thumb .dl{
+    position:absolute;right:6px;bottom:6px;background:rgba(8,13,18,.7);color:#fff;border-radius:999px;
+    font-size:12px;font-weight:700;padding:5px 10px;pointer-events:none;
+  }
+
+  /* ---------- sidebar ---------- */
+  .side{display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .card h2{margin:0 0 4px;font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .card .sub{margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.45}
+  .row{margin:12px 0 2px}
+  .row:first-of-type{margin-top:6px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600;margin-bottom:2px}
+  .row label output{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);font-weight:400}
+  input[type="range"]{width:100%;height:36px;accent-color:var(--accent);margin:0;cursor:pointer}
+  .seg{display:grid;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;margin-top:8px}
+  .seg button{border:0;background:transparent;border-radius:8px;font-weight:700;font-size:13.5px;color:var(--muted);padding:7px 4px;min-height:38px}
+  .seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.18)}
+  .seg.c2{grid-template-columns:1fr 1fr}.seg.c3{grid-template-columns:1fr 1fr 1fr}
+  .switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0 3px}
+  .switchrow .lab{font-size:14px;font-weight:600}
+  .switchrow .lab small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:1px;line-height:1.35}
+  .switch{flex:none;display:inline-flex}
+  .switch input{
+    appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;position:relative;
+    width:52px;height:36px;border-radius:999px;background:var(--line);transition:background .15s;flex:none;
+  }
+  .switch input::after{
+    content:"";position:absolute;top:5px;left:4px;width:26px;height:26px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .15s;
+  }
+  .switch input:checked{background:var(--teal)}
+  .switch input:checked::after{transform:translateX(18px)}
+  .switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .switch .track{display:none}
+  select{
+    width:100%;min-height:42px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);
+    padding:8px 10px;font-weight:600;font-size:14.5px;margin-top:8px;
+  }
+  .btnrow{display:flex;gap:8px;margin-top:12px}
+  .btnrow .btn{flex:1;justify-content:center}
+  .download{width:100%;justify-content:center;font-size:16px;padding:13px 16px;border-radius:13px;margin-top:12px}
+  .tip{font-size:13px;color:var(--muted);line-height:1.5;margin:12px 2px 0}
+  .tip b{color:var(--ink)}
+  .hidden{display:none !important}
+  #toast{
+    position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,80px);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;
+    border-radius:999px;padding:11px 20px;box-shadow:var(--shadow);z-index:50;transition:transform .25s;max-width:92vw;text-align:center;
+  }
+  #toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="btn primary" id="chooseBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+      Choose panorama
+    </button>
+    <button class="btn" id="sampleBtn" type="button">Use sample</button>
+    <input type="file" id="fileInput" accept="image/*" class="hidden" aria-label="Choose a panoramic photo">
+    <div class="fileinfo">
+      <span class="name" id="fileName">Sample coastline</span>
+      <span class="chip" id="fileDims">—</span>
+      <span class="chip good" id="fileKind">—</span>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button class="tab" role="tab" id="tab-sphere" aria-selected="true" data-mode="sphere" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg>
+      Sphere
+    </button>
+    <button class="tab" role="tab" id="tab-tiny" aria-selected="false" data-mode="tiny" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="7"/><path d="M12 3v3M5.6 5.6l2 2M18.4 5.6l-2 2M9 21h6"/></svg>
+      Tiny world
+    </button>
+    <button class="tab" role="tab" id="tab-ig" aria-selected="false" data-mode="ig" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="14" rx="1.5"/><rect x="17" y="5" width="4" height="14" rx="1.5"/></svg>
+      Instagram
+    </button>
+  </div>
+
+  <div class="workspace">
+    <section class="stage" id="stage" aria-label="Preview">
+      <canvas id="gl"></canvas>
+      <div id="igPanel">
+        <p class="ig-overview-label">Where the sections fall on your panorama</p>
+        <canvas id="igOverview" height="120"></canvas>
+        <div class="ig-thumbs" id="igThumbs"></div>
+      </div>
+      <div class="hint" id="hint">Drag to look around · scroll or pinch to zoom</div>
+      <div class="dropveil">Drop your panorama to open it</div>
+    </section>
+
+    <aside class="side">
+      <!-- shared adjustments -->
+      <div class="card">
+        <h2>Adjust</h2>
+        <div class="row">
+          <label for="shift">Horizon shift <output id="shiftOut">0</output></label>
+          <input type="range" id="shift" min="-50" max="50" step="1" value="0">
+        </div>
+        <div class="row">
+          <label for="straighten">Straighten <output id="straightenOut">0°</output></label>
+          <input type="range" id="straighten" min="-12" max="12" step="0.1" value="0">
+        </div>
+        <div class="switchrow">
+          <span class="lab">Seam blend<small>Softens the join where the two ends of the panorama meet.</small></span>
+          <span class="switch"><input type="checkbox" id="seam" checked aria-label="Seam blend"><span class="track"></span></span>
+        </div>
+      </div>
+
+      <!-- sphere controls -->
+      <div class="card" id="panel-sphere">
+        <h2>Sphere</h2>
+        <div class="seg c2" id="sphereView" role="group" aria-label="Sphere view">
+          <button type="button" data-v="inside" aria-pressed="true">Look around inside</button>
+          <button type="button" data-v="outside" aria-pressed="false">Globe outside</button>
+        </div>
+        <div class="row" id="coverageRow">
+          <label for="coverage">Photo coverage <output id="coverageOut">360°</output></label>
+          <input type="range" id="coverage" min="90" max="360" step="5" value="360">
+        </div>
+        <div class="row">
+          <label for="sphereZoom">Zoom <output id="sphereZoomOut">100%</output></label>
+          <input type="range" id="sphereZoom" min="40" max="220" step="1" value="100">
+        </div>
+        <div class="switchrow">
+          <span class="lab">Auto-rotate</span>
+          <span class="switch"><input type="checkbox" id="autorotate" aria-label="Auto-rotate"><span class="track"></span></span>
+        </div>
+        <div class="row hidden" id="bgRow">
+          <label for="bgSelect">Background</label>
+          <select id="bgSelect">
+            <option value="0" selected>Deep sky gradient</option>
+            <option value="1">Charcoal</option>
+            <option value="2">Warm white</option>
+            <option value="3">Transparent (PNG)</option>
+          </select>
+        </div>
+        <div class="btnrow"><button class="btn" id="sphereReset" type="button">Reset view</button></div>
+      </div>
+
+      <!-- tiny world controls -->
+      <div class="card hidden" id="panel-tiny">
+        <h2>Tiny world</h2>
+        <div class="row">
+          <label for="tinyZoom">Planet size <output id="tinyZoomOut">100%</output></label>
+          <input type="range" id="tinyZoom" min="35" max="240" step="1" value="100">
+        </div>
+        <div class="row">
+          <label for="tinyRot">Rotation <output id="tinyRotOut">0°</output></label>
+          <input type="range" id="tinyRot" min="-180" max="180" step="1" value="0">
+        </div>
+        <div class="switchrow">
+          <span class="lab">Invert — tiny tunnel<small>Sky in the middle, ground wrapped around the outside.</small></span>
+          <span class="switch"><input type="checkbox" id="tinyInvert" aria-label="Invert to tiny tunnel"><span class="track"></span></span>
+        </div>
+        <div class="btnrow"><button class="btn" id="tinyReset" type="button">Reset</button></div>
+      </div>
+
+      <!-- instagram controls -->
+      <div class="card hidden" id="panel-ig">
+        <h2>Instagram carousel</h2>
+        <div class="row">
+          <label for="igCount">Sections <output id="igCountOut">4</output></label>
+          <input type="range" id="igCount" min="2" max="10" step="1" value="4">
+        </div>
+        <div class="seg c3" id="igAspect" role="group" aria-label="Section shape">
+          <button type="button" data-v="1" aria-pressed="false">Square 1:1</button>
+          <button type="button" data-v="0.8" aria-pressed="true">Portrait 4:5</button>
+          <button type="button" data-v="1.91" aria-pressed="false">Wide 1.91:1</button>
+        </div>
+        <div class="row">
+          <label for="igOverlap">Overlap <output id="igOverlapOut">0%</output></label>
+          <input type="range" id="igOverlap" min="0" max="25" step="1" value="0">
+        </div>
+        <div class="row">
+          <label for="igZoom">Crop zoom <output id="igZoomOut">100%</output></label>
+          <input type="range" id="igZoom" min="100" max="260" step="1" value="100">
+        </div>
+        <div class="row">
+          <label for="igPan">Start position <output id="igPanOut">center</output></label>
+          <input type="range" id="igPan" min="0" max="100" step="1" value="50">
+        </div>
+      </div>
+
+      <!-- export -->
+      <div class="card">
+        <h2>Export</h2>
+        <label for="sizePreset" class="hidden">Export size</label>
+        <select id="sizePreset" aria-label="Export size">
+          <option value="1080" selected>Instagram — 1080 px</option>
+          <option value="2048">Large — 2048 px</option>
+          <option value="4096">Full res — 4096 px</option>
+        </select>
+        <div class="seg c2" id="formatSeg" role="group" aria-label="File format">
+          <button type="button" data-v="jpg" aria-pressed="true">JPG</button>
+          <button type="button" data-v="png" aria-pressed="false">PNG</button>
+        </div>
+        <button class="btn primary download" id="downloadBtn" type="button">Download snapshot</button>
+        <p class="tip" id="modeTip"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var clamp = function(v,a,b){ return Math.min(b,Math.max(a,v)); };
+var TAU = Math.PI*2;
+
+var state = {
+  mode: "sphere",            // sphere | tiny | ig
+  sphereView: "inside",      // inside | outside
+  yaw: 0, pitch: 0,          // radians, shared by sphere views
+  yawVel: 0, pitchVel: 0,
+  sphereZoom: 1,             // 0.4 .. 2.2
+  coverage: 360,             // degrees the photo spans horizontally
+  shift: 0,                  // -50..50 horizon shift
+  straighten: 0,             // degrees
+  seam: true,
+  autorotate: false,
+  bg: 0,
+  tinyZoom: 1, tinyRot: 0, tinyInvert: false,
+  igCount: 4, igAspect: 0.8, igOverlap: 0, igZoom: 1, igPan: 0.5,
+  sizePreset: 1080, format: "jpg",
+  baseName: "panorama"
+};
+
+/* ============================================================
+   Source image handling
+   ============================================================ */
+var rawCanvas = null;     // photo as loaded (capped)
+var sourceCanvas = null;  // raw, or seam-blended copy
+var imgW = 0, imgH = 0;
+
+function makeCanvas(w,h){ var c=document.createElement("canvas"); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h)); return c; }
+
+function setSource(canvas, name){
+  rawCanvas = canvas; imgW = canvas.width; imgH = canvas.height;
+  state.baseName = (name || "panorama").replace(/\.[a-z0-9]+$/i,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").toLowerCase() || "panorama";
+  var aspect = imgW/imgH;
+  // Guess horizontal coverage: a 2:1 image is a full 360 equirectangular;
+  // a phone panorama's height is roughly a 55-degree vertical slice.
+  state.coverage = aspect >= 1.85 ? 360 : Math.round(clamp(aspect*55, 110, 320)/5)*5;
+  $("coverage").value = state.coverage;
+  $("fileName").textContent = name || "Panorama";
+  $("fileDims").textContent = imgW + " × " + imgH;
+  var kind = $("fileKind");
+  if (aspect >= 1.85 && aspect <= 2.2){ kind.textContent = "360° equirectangular"; }
+  else if (aspect > 2.2){ kind.textContent = "wide panorama"; }
+  else { kind.textContent = "not very wide — still works"; }
+  rebuildSource();
+  resetSphere(); resetTiny();
+  updateOutputs(); refreshIG();
+}
+
+function rebuildSource(){
+  if (!rawCanvas) return;
+  if (!state.seam){ sourceCanvas = rawCanvas; }
+  else {
+    // Crossfade the left and right edges into each other (mirrored), so the
+    // join where the ends meet has no hard line.
+    var W = imgW, H = imgH, B = Math.max(8, Math.min(220, Math.round(W*0.035)));
+    var c = makeCanvas(W,H), ctx = c.getContext("2d");
+    ctx.drawImage(rawCanvas,0,0);
+    try{
+      var left = ctx.getImageData(0,0,B,H), right = ctx.getImageData(W-B,0,B,H);
+      var ld = left.data, rd = right.data;
+      for (var y=0;y<H;y++){
+        for (var x=0;x<B;x++){
+          var w = 0.5*(1 - x/B);              // 0.5 at the very edge -> 0 inside
+          var li = (y*B+x)*4;
+          var ri = (y*B+(B-1-x))*4;           // mirrored counterpart across the seam
+          for (var ch=0;ch<3;ch++){
+            var a = ld[li+ch], b = rd[ri+ch];
+            ld[li+ch] = a + (b-a)*w;
+            rd[ri+ch] = b + (a-b)*w;
+          }
+        }
+      }
+      ctx.putImageData(left,0,0); ctx.putImageData(right,W-B,0);
+    }catch(e){ /* tainted or huge: keep plain copy */ }
+    sourceCanvas = c;
+  }
+  uploadTexture();
+}
+
+/* ---------- sample panorama: a painted 360 coastline ---------- */
+function makeSample(){
+  var W=3600,H=1800,c=makeCanvas(W,H),x=c.getContext("2d");
+  var horizon=H*0.52;
+  // sky
+  var sky=x.createLinearGradient(0,0,0,horizon);
+  sky.addColorStop(0,"#1d3a6e"); sky.addColorStop(0.45,"#3d7ab8");
+  sky.addColorStop(0.8,"#a8d3e8"); sky.addColorStop(1,"#f6d9a8");
+  x.fillStyle=sky; x.fillRect(0,0,W,horizon+2);
+  // sun + glow (drawn wrapped)
+  function wrapped(fn){ fn(0); fn(-W); fn(W); }
+  var sunX=W*0.72, sunY=horizon-H*0.16;
+  wrapped(function(off){
+    var g=x.createRadialGradient(sunX+off,sunY,10,sunX+off,sunY,H*0.34);
+    g.addColorStop(0,"rgba(255,240,200,0.95)"); g.addColorStop(0.25,"rgba(255,205,130,0.45)");
+    g.addColorStop(1,"rgba(255,205,130,0)");
+    x.fillStyle=g; x.fillRect(sunX+off-H*0.34,sunY-H*0.34,H*0.68,H*0.68);
+    x.fillStyle="#fff3d6"; x.beginPath(); x.arc(sunX+off,sunY,H*0.028,0,TAU); x.fill();
+  });
+  // clouds: periodic puffs
+  x.fillStyle="rgba(255,255,255,0.85)";
+  var clouds=[[0.06,0.16,150],[0.2,0.1,110],[0.38,0.2,180],[0.55,0.12,120],[0.66,0.24,90],[0.85,0.14,160],[0.95,0.26,100]];
+  clouds.forEach(function(cl){
+    wrapped(function(off){
+      var cx=cl[0]*W+off, cy=cl[1]*H, s=cl[2];
+      [[0,0,1],[0.7,0.12,0.7],[-0.7,0.14,0.65],[0.3,-0.22,0.6]].forEach(function(p){
+        x.beginPath(); x.ellipse(cx+p[0]*s,cy+p[1]*s*0.4,s*p[2],s*0.32*p[2],0,0,TAU); x.fill();
+      });
+    });
+  });
+  // birds
+  x.strokeStyle="rgba(20,35,55,0.8)"; x.lineWidth=4; x.lineCap="round";
+  [[0.3,0.2],[0.34,0.17],[0.47,0.14],[0.8,0.3]].forEach(function(b){
+    wrapped(function(off){
+      var bx=b[0]*W+off, by=b[1]*H, s=26;
+      x.beginPath(); x.moveTo(bx-s,by); x.quadraticCurveTo(bx-s*0.4,by-s*0.55,bx,by);
+      x.quadraticCurveTo(bx+s*0.4,by-s*0.55,bx+s,by); x.stroke();
+    });
+  });
+  // periodic ridge helper (integer frequencies => seamless wrap)
+  function ridge(baseY,amp,seed,color){
+    x.fillStyle=color; x.beginPath(); x.moveTo(0,H);
+    for (var px=0;px<=W;px+=8){
+      var t=px/W*TAU;
+      var n=0.55*Math.sin(3*t+seed)+0.3*Math.sin(7*t+seed*2.1)+0.18*Math.sin(13*t+seed*4.3)+0.1*Math.sin(23*t+seed);
+      x.lineTo(px, baseY - amp*(0.55+0.45*n));
+    }
+    x.lineTo(W,H); x.closePath(); x.fill();
+  }
+  ridge(horizon+6, H*0.155, 1.7, "#5b7fa6");          // far mountains
+  ridge(horizon+10, H*0.105, 4.2, "#3e6b5e");         // green ridge
+  // sea
+  var sea=x.createLinearGradient(0,horizon,0,H*0.78);
+  sea.addColorStop(0,"#7fc4d8"); sea.addColorStop(0.4,"#2e8fae"); sea.addColorStop(1,"#1b6d8f");
+  x.fillStyle=sea; x.fillRect(0,horizon,W,H*0.78-horizon);
+  // sun glitter on water
+  x.fillStyle="rgba(255,240,200,0.5)";
+  for (var i=0;i<260;i++){
+    var gx=sunX+(Math.sin(i*127.1)*0.5+ (i%17-8)/8)*W*0.045;
+    var gy=horizon+8+((i*53)%Math.round(H*0.24));
+    var gw=14+((i*29)%46)*(0.4+(gy-horizon)/(H*0.24));
+    wrapped(function(off){ x.fillRect(gx+off-gw/2,gy,gw,3); });
+  }
+  // foam line + sand
+  x.fillStyle="#e9f4f2"; x.fillRect(0,H*0.775,W,H*0.012);
+  var sand=x.createLinearGradient(0,H*0.78,0,H);
+  sand.addColorStop(0,"#f2dfae"); sand.addColorStop(0.5,"#e3c184"); sand.addColorStop(1,"#b98d54");
+  x.fillStyle=sand; x.fillRect(0,H*0.787,W,H*0.213);
+  // foreground grass tufts along the bottom (becomes the planet's center)
+  x.strokeStyle="#4a7a3f"; x.lineWidth=5;
+  for (var gi=0;gi<340;gi++){
+    var tx=(gi/340)*W + Math.sin(gi*91.7)*22;
+    var th=H*0.05+((gi*37)%60);
+    wrapped(function(off){
+      for (var bIdx=-2;bIdx<=2;bIdx++){
+        x.beginPath(); x.moveTo(tx+off,H);
+        x.quadraticCurveTo(tx+off+bIdx*7,H-th*0.6,tx+off+bIdx*15,H-th); x.stroke();
+      }
+    });
+  }
+  // palm silhouettes on the shore
+  function palm(px,py,s,lean){
+    x.strokeStyle="#23402e"; x.fillStyle="#2c5a3a"; x.lineWidth=13*s; x.lineCap="round";
+    x.beginPath(); x.moveTo(px,py);
+    x.quadraticCurveTo(px+lean*40*s,py-150*s,px+lean*95*s,py-265*s); x.stroke();
+    var tx2=px+lean*95*s, ty2=py-265*s;
+    x.lineWidth=8*s;
+    for (var f=0;f<7;f++){
+      var a=Math.PI*(0.08+f*0.15);
+      x.beginPath(); x.moveTo(tx2,ty2);
+      x.quadraticCurveTo(tx2+Math.cos(a)*120*s,ty2-Math.sin(a)*95*s-25*s,
+                         tx2+Math.cos(a)*185*s,ty2-Math.sin(a)*60*s+55*s);
+      x.stroke();
+    }
+  }
+  [[0.1,1,1],[0.16,0.75,-1],[0.44,0.9,1],[0.6,0.7,-1],[0.9,1.05,-1]].forEach(function(p){
+    wrapped(function(off){ palm(p[0]*W+off,H*0.8,p[1],p[2]); });
+  });
+  return c;
+}
+
+/* ---------- loading a user photo ---------- */
+function loadFile(file){
+  if (!file) return;
+  if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)){
+    toast("That doesn't look like an image file"); return;
+  }
+  var done = function(bitmap, w, h){
+    var maxDim = Math.min(8192, gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096);
+    var scale = Math.min(1, maxDim/Math.max(w,h));
+    var c = makeCanvas(w*scale, h*scale);
+    c.getContext("2d").drawImage(bitmap,0,0,c.width,c.height);
+    setSource(c, file.name);
+    toast(scale<1 ? "Loaded (resized to fit) — drag to explore" : "Loaded — drag to explore");
+  };
+  if (window.createImageBitmap){
+    try{
+      createImageBitmap(file,{imageOrientation:"from-image"}).then(function(bm){
+        done(bm,bm.width,bm.height);
+      }).catch(function(){ loadViaImg(file,done); });
+    }catch(e){ loadViaImg(file,done); }
+  } else loadViaImg(file,done);
+}
+function loadViaImg(file,done){
+  var url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){ done(img,img.naturalWidth,img.naturalHeight); URL.revokeObjectURL(url); };
+  img.onerror=function(){ URL.revokeObjectURL(url); toast("Couldn't open that image — HEIC sometimes needs converting to JPG first"); };
+  img.src=url;
+}
+
+/* ============================================================
+   WebGL renderer (sphere inside / globe outside / tiny world)
+   ============================================================ */
+var glCanvas=$("gl");
+var gl=glCanvas.getContext("webgl2",{preserveDrawingBuffer:true,alpha:true})
+     ||glCanvas.getContext("webgl",{preserveDrawingBuffer:true,alpha:true});
+var isGL2=!!(window.WebGL2RenderingContext && gl instanceof WebGL2RenderingContext);
+var glProg=null, glTex=null, uLoc={}, texRepeat=false;
+
+var VERT="attribute vec2 p; void main(){ gl_Position=vec4(p,0.0,1.0); }";
+var FRAG=[
+"precision highp float;",
+"uniform sampler2D tex;",
+"uniform vec2 res;",
+"uniform int mode;",            // 0 inside, 1 outside, 2 tiny
+"uniform float yaw, pitch, zoom, coverage, vshift, roll, tinyRot;",
+"uniform int invert, bg, wrapRepeat;",
+"const float PI=3.14159265359;",
+"vec4 bgColor(vec2 p){",
+"  if(bg==3) return vec4(0.0);",
+"  if(bg==1) return vec4(vec3(0.09,0.10,0.12),1.0);",
+"  if(bg==2) return vec4(vec3(0.96,0.94,0.90),1.0);",
+"  float t=clamp(p.y*0.5+0.5,0.0,1.0);",
+"  vec3 c=mix(vec3(0.05,0.09,0.14),vec3(0.16,0.28,0.42),pow(t,1.4));",
+"  c+=vec3(0.20,0.13,0.05)*exp(-length(p-vec2(0.0,0.05))*2.2);",
+"  return vec4(c,1.0);",
+"}",
+"vec3 rotY(vec3 v,float a){ float c=cos(a),s=sin(a); return vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z); }",
+"vec3 rotX(vec3 v,float a){ float c=cos(a),s=sin(a); return vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z); }",
+"vec2 rot2(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }",
+// sample with coverage limits; returns rgb + coverage alpha
+"vec4 sampleCov(float lon,float lat,float vertCov){",
+"  float u=0.5+lon/coverage;",
+"  float v=0.5-lat/vertCov+vshift;",
+"  float fade=1.0;",
+"  fade*=1.0-smoothstep(0.485,0.5,abs(u-0.5));",
+"  fade*=1.0-smoothstep(0.47,0.5,abs(v-0.5));",
+"  float uu=(wrapRepeat==1)?u:fract(u);",
+"  vec3 c=texture2D(tex,vec2(uu,clamp(v,0.001,0.999))).rgb;",
+"  return vec4(c,fade);",
+"}",
+"void main(){",
+"  vec2 p=(gl_FragCoord.xy/res)*2.0-1.0;",
+"  p.x*=res.x/res.y;",
+"  float aspect=res.x/res.y;",
+"  float vertCov=coverage*"+ "VERTCOV" +";", // replaced per-image (h/w)
+"  vec4 col=bgColor(p);",
+"  if(mode==0){",                                   // ---- inside sphere
+"    float fov=tan(radians(38.0)/zoom);",
+"    vec3 d=normalize(vec3(p.x*fov,p.y*fov,-1.0));",
+"    d.xy=rot2(d.xy,roll);",
+"    d=rotX(d,pitch); d=rotY(d,yaw);",
+"    float lon=atan(d.x,-d.z);",
+"    float lat=asin(clamp(d.y,-1.0,1.0));",
+"    vec4 s=sampleCov(lon,lat,vertCov);",
+"    col=mix(col,vec4(s.rgb,1.0),s.a);",
+"  } else if(mode==1){",                            // ---- globe outside
+"    vec2 q=rot2(p,roll);",
+"    float R=0.80*zoom;",
+"    float r2=dot(q,q);",
+"    // soft drop shadow",
+"    float sh=1.0-smoothstep(R*0.55,R*1.25,length((p-vec2(0.0,-R*0.92))*vec2(1.0,2.6)));",
+"    if(bg!=3) col.rgb*=1.0-0.35*sh;",
+"    if(r2<R*R){",
+"      float z=sqrt(R*R-r2);",
+"      vec3 n=vec3(q.x,q.y,z)/R;",
+"      vec3 lightDir=normalize(vec3(-0.55,0.75,0.65));",
+"      float shade=0.72+0.38*max(dot(n,lightDir),0.0);",
+"      float rim=pow(1.0-n.z,3.0)*0.35;",
+"      vec3 m=rotY(rotX(n,-pitch),-yaw);",
+"      float lon=atan(m.x,m.z);",
+"      float lat=asin(clamp(m.y,-1.0,1.0));",
+"      // globe wraps the photo fully around, pole to pole",
+"      float u=0.5+lon/(2.0*PI); if(wrapRepeat==0) u=fract(u);",
+"      float v=clamp(0.5-lat/PI+vshift,0.001,0.999);",
+"      vec3 c=texture2D(tex,vec2(u,v)).rgb;",
+"      c=c*shade+rim*vec3(0.55,0.75,0.95);",
+"      float edge=1.0-smoothstep(R*0.985,R,sqrt(r2));",
+"      col=mix(col,vec4(c,1.0),edge);",
+"    }",
+"  } else {",                                       // ---- tiny world
+"    float r=length(p);",
+"    float theta=atan(p.y,p.x);",
+"    float u=0.5+(theta-PI/2.0-tinyRot-roll)/(2.0*PI); if(wrapRepeat==0) u=fract(u);",
+"    float scale=0.58*zoom;",
+"    float lat=(invert==1)? (PI/2.0-2.0*atan(r/scale)) : (-PI/2.0+2.0*atan(r/scale));",
+"    float v=clamp(0.5-lat/PI+vshift,0.001,0.999);",
+"    col=vec4(texture2D(tex,vec2(u,v)).rgb,1.0);",
+"  }",
+"  gl_FragColor=col;",
+"}"
+].join("\n");
+
+function compileGL(){
+  if (!gl) return false;
+  function sh(type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.error(gl.getShaderInfoLog(s)); return null; }
+    return s;
+  }
+  var vertCovRatio = imgW ? (imgH/imgW) : 0.5;
+  var vs=sh(gl.VERTEX_SHADER,VERT);
+  var fs=sh(gl.FRAGMENT_SHADER,FRAG.replace("VERTCOV",vertCovRatio.toFixed(6)));
+  if (!vs||!fs) return false;
+  if (glProg) gl.deleteProgram(glProg);
+  glProg=gl.createProgram();
+  gl.attachShader(glProg,vs); gl.attachShader(glProg,fs); gl.linkProgram(glProg);
+  gl.useProgram(glProg);
+  var buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  var loc=gl.getAttribLocation(glProg,"p");
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  ["tex","res","mode","yaw","pitch","zoom","coverage","vshift","roll","tinyRot","invert","bg","wrapRepeat"]
+    .forEach(function(n){ uLoc[n]=gl.getUniformLocation(glProg,n); });
+  return true;
+}
+
+function uploadTexture(){
+  if (!gl || !sourceCanvas) return;
+  compileGL();   // vertCov depends on image aspect
+  if (glTex) gl.deleteTexture(glTex);
+  glTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,glTex);
+  var pot=(sourceCanvas.width&(sourceCanvas.width-1))===0 && (sourceCanvas.height&(sourceCanvas.height-1))===0;
+  texRepeat=isGL2||pot;
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,texRepeat?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sourceCanvas);
+}
+
+function renderGL(){
+  if (!gl || !glProg || !glTex) return;
+  gl.viewport(0,0,glCanvas.width,glCanvas.height);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(glProg);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,glTex);
+  gl.uniform1i(uLoc.tex,0);
+  gl.uniform2f(uLoc.res,glCanvas.width,glCanvas.height);
+  var modeNum = state.mode==="tiny" ? 2 : (state.sphereView==="outside" ? 1 : 0);
+  gl.uniform1i(uLoc.mode,modeNum);
+  gl.uniform1f(uLoc.yaw,state.yaw);
+  gl.uniform1f(uLoc.pitch,state.pitch);
+  gl.uniform1f(uLoc.zoom,state.mode==="tiny" ? state.tinyZoom : state.sphereZoom);
+  gl.uniform1f(uLoc.coverage,state.coverage*Math.PI/180);
+  gl.uniform1f(uLoc.vshift,-state.shift/200);   // slider up = horizon up
+  gl.uniform1f(uLoc.roll,-state.straighten*Math.PI/180);
+  gl.uniform1f(uLoc.tinyRot,state.tinyRot*Math.PI/180);
+  gl.uniform1i(uLoc.invert,state.tinyInvert?1:0);
+  gl.uniform1i(uLoc.bg,state.bg);
+  gl.uniform1i(uLoc.wrapRepeat,texRepeat?1:0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+function sizePreview(){
+  var stage=$("stage"), r=stage.getBoundingClientRect();
+  var dpr=clamp(window.devicePixelRatio||1,1.6,2.5);
+  var w=Math.max(2,Math.round(r.width*dpr)), h=Math.max(2,Math.round(r.height*dpr));
+  var cap=2400, s=Math.min(1,cap/Math.max(w,h));
+  glCanvas.width=Math.round(w*s); glCanvas.height=Math.round(h*s);
+  renderGL();
+}
+
+/* ============================================================
+   Instagram carousel slicing
+   ============================================================ */
+function igGeometry(){
+  var n=state.igCount, a=state.igAspect, ov=state.igOverlap;
+  var units=a*(1+(n-1)*(1-ov));                 // total crop width, in units of crop height
+  var cropH=Math.min(imgH, imgW/units)/state.igZoom;
+  var sliceW=cropH*a, step=sliceW*(1-ov), cropW=sliceW+step*(n-1);
+  var maxX=Math.max(0,imgW-cropW), maxY=Math.max(0,imgH-cropH);
+  var x0=maxX*state.igPan;
+  var y0=clamp(maxY/2 - (state.shift/100)*imgH*0.5, 0, maxY);
+  return {n:n,a:a,cropH:cropH,sliceW:sliceW,step:step,cropW:cropW,x0:x0,y0:y0};
+}
+
+function drawSlice(ctx,outW,outH,index){
+  var g=igGeometry();
+  var roll=state.straighten*Math.PI/180;
+  ctx.fillStyle="#0d1319"; ctx.fillRect(0,0,outW,outH);
+  var scale=outW/g.sliceW;
+  if (roll!==0){
+    var cover=Math.max(Math.cos(roll)+(outH/outW)*Math.abs(Math.sin(roll)),
+                       Math.cos(roll)+(outW/outH)*Math.abs(Math.sin(roll)));
+    scale*=cover;
+  }
+  var cx=g.x0+g.step*index+g.sliceW/2, cy=g.y0+g.cropH/2;
+  ctx.save();
+  ctx.translate(outW/2,outH/2); ctx.rotate(roll); ctx.scale(scale,scale);
+  ctx.drawImage(sourceCanvas,-cx,-cy);
+  ctx.restore();
+}
+
+var igThumbURLs=[];
+function refreshIG(){
+  if (!sourceCanvas || state.mode!=="ig") return;
+  var g=igGeometry();
+  // overview strip with slice outlines
+  var ov=$("igOverview"), stageW=$("stage").clientWidth-28;
+  var ow=Math.max(280,stageW), oh=clamp(ow*imgH/imgW,54,190);
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  ov.width=ow*dpr; ov.height=oh*dpr; ov.style.height=oh+"px";
+  var octx=ov.getContext("2d"); octx.scale(dpr,dpr);
+  // contain-fit the whole panorama into the strip
+  var s=Math.min(ow/imgW,oh/imgH), dw=imgW*s, dh=imgH*s;
+  var dx=(ow-dw)/2, dy=(oh-dh)/2;
+  octx.drawImage(sourceCanvas,dx,dy,dw,dh);
+  octx.fillStyle="rgba(8,13,18,0.45)";
+  octx.fillRect(0,0,dx+g.x0*s,oh);
+  octx.fillRect(dx+(g.x0+g.cropW)*s,0,ow,oh);
+  octx.fillRect(dx+g.x0*s,0,g.cropW*s,dy+g.y0*s);
+  octx.fillRect(dx+g.x0*s,dy+(g.y0+g.cropH)*s,g.cropW*s,oh);
+  for (var i=0;i<g.n;i++){
+    var rx=dx+(g.x0+g.step*i)*s, ry=dy+g.y0*s, rw=g.sliceW*s, rh=g.cropH*s;
+    octx.strokeStyle="#ff7350"; octx.lineWidth=2; octx.strokeRect(rx+1,ry+1,rw-2,rh-2);
+    octx.fillStyle="#ff7350";
+    octx.beginPath(); octx.arc(rx+13,ry+13,10,0,TAU); octx.fill();
+    octx.fillStyle="#fff"; octx.font="700 12px Archivo,sans-serif";
+    octx.textAlign="center"; octx.textBaseline="middle";
+    octx.fillText(String(i+1),rx+13,ry+13.5);
+  }
+  // thumbnails
+  igThumbURLs.forEach(function(u){ URL.revokeObjectURL(u); }); igThumbURLs=[];
+  var wrap=$("igThumbs");
+  wrap.style.gridTemplateColumns="repeat("+Math.min(g.n,5)+",1fr)";
+  wrap.innerHTML="";
+  for (var j=0;j<g.n;j++){
+    (function(idx){
+      var tw=360, th=Math.round(tw/g.a);
+      var c=makeCanvas(tw,th); drawSlice(c.getContext("2d"),tw,th,idx);
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="ig-thumb";
+      btn.style.aspectRatio=String(g.a);
+      btn.setAttribute("aria-label","Download section "+(idx+1)+" of "+g.n);
+      var img=document.createElement("img");
+      img.alt="Section "+(idx+1)+" preview";
+      c.toBlob(function(blob){
+        if (!blob) return;
+        var url=URL.createObjectURL(blob); igThumbURLs.push(url); img.src=url;
+      },"image/jpeg",0.85);
+      var num=document.createElement("span"); num.className="num"; num.textContent=(idx+1)+" / "+g.n;
+      var dl=document.createElement("span"); dl.className="dl"; dl.textContent="Save";
+      btn.appendChild(img); btn.appendChild(num); btn.appendChild(dl);
+      btn.addEventListener("click",function(){ exportSlice(idx); });
+      wrap.appendChild(btn);
+    })(j);
+  }
+}
+
+/* ============================================================
+   Export: downloads + a tiny store-only ZIP writer
+   ============================================================ */
+function downloadBlob(blob,filename){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a"); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+}
+function canvasBlob(canvas){
+  return new Promise(function(resolve){
+    if (state.format==="png") canvas.toBlob(resolve,"image/png");
+    else canvas.toBlob(resolve,"image/jpeg",0.92);
+  });
+}
+function ext(){ return state.format==="png" ? "png" : "jpg"; }
+
+function exportGL(){
+  var longEdge=state.sizePreset, w,h;
+  if (state.mode==="tiny"){ w=h=longEdge; }
+  else {
+    var r=$("stage").getBoundingClientRect(), ar=r.width/r.height;
+    if (ar>=1){ w=longEdge; h=Math.round(longEdge/ar); }
+    else { h=longEdge; w=Math.round(longEdge*ar); }
+  }
+  var prevW=glCanvas.width, prevH=glCanvas.height;
+  var ss=Math.min(2,8192/Math.max(w,h));
+  glCanvas.width=Math.round(w*ss); glCanvas.height=Math.round(h*ss); renderGL();
+  var out=makeCanvas(w,h), octx=out.getContext("2d");
+  if (state.format==="jpg"){ octx.fillStyle="#10161d"; octx.fillRect(0,0,w,h); }
+  octx.imageSmoothingEnabled=true; octx.imageSmoothingQuality="high";
+  octx.drawImage(glCanvas,0,0,w,h);
+  glCanvas.width=prevW; glCanvas.height=prevH; renderGL();
+  var label=state.mode==="tiny" ? (state.tinyInvert?"tiny-tunnel":"tiny-world")
+           : (state.sphereView==="outside" ? "sphere" : "sphere-view");
+  canvasBlob(out).then(function(blob){
+    if (blob){ downloadBlob(blob,state.baseName+"-"+label+"."+ext()); toast("Saved "+w+" × "+h+" "+ext().toUpperCase()); }
+  });
+}
+
+function sliceCanvas(index){
+  var g=igGeometry();
+  var w=state.sizePreset===4096 ? Math.round(g.sliceW) : state.sizePreset;
+  w=clamp(w,320,4096);
+  var h=Math.round(w/g.a);
+  var c=makeCanvas(w,h); drawSlice(c.getContext("2d"),w,h,index);
+  return c;
+}
+function exportSlice(index){
+  var c=sliceCanvas(index);
+  canvasBlob(c).then(function(blob){
+    if (blob){
+      downloadBlob(blob,state.baseName+"-ig-"+String(index+1).padStart(2,"0")+"."+ext());
+      toast("Saved section "+(index+1)+" — "+c.width+" × "+c.height);
+    }
+  });
+}
+
+var CRC_TABLE=null;
+function crc32(bytes){
+  if (!CRC_TABLE){
+    CRC_TABLE=[];
+    for (var n=0;n<256;n++){ var c=n; for (var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); CRC_TABLE[n]=c>>>0; }
+  }
+  var crc=0xFFFFFFFF;
+  for (var i=0;i<bytes.length;i++) crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){ // files: [{name, bytes:Uint8Array}]
+  var enc=new TextEncoder(), chunks=[], central=[], offset=0;
+  function u16(v){ return [v&255,(v>>8)&255]; }
+  function u32(v){ return [v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255]; }
+  files.forEach(function(f){
+    var name=enc.encode(f.name), crc=crc32(f.bytes), size=f.bytes.length;
+    var local=new Uint8Array([].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(size),u32(size),u16(name.length),u16(0)));
+    chunks.push(local,name,f.bytes);
+    var cen=new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(size),u32(size),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset)));
+    central.push(cen,name);
+    offset+=local.length+name.length+size;
+  });
+  var cenSize=central.reduce(function(s,c){return s+c.length;},0);
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),
+    u32(cenSize),u32(offset),u16(0)));
+  return new Blob(chunks.concat(central,[end]),{type:"application/zip"});
+}
+function exportAllSlices(){
+  var g=igGeometry(), jobs=[];
+  for (var i=0;i<g.n;i++){
+    (function(idx){
+      jobs.push(canvasBlob(sliceCanvas(idx)).then(function(blob){
+        return blob.arrayBuffer().then(function(buf){
+          return {name:state.baseName+"-ig-"+String(idx+1).padStart(2,"0")+"."+ext(),
+                  bytes:new Uint8Array(buf)};
+        });
+      }));
+    })(i);
+  }
+  toast("Packing "+g.n+" sections…");
+  Promise.all(jobs).then(function(files){
+    downloadBlob(zipStore(files),state.baseName+"-instagram.zip");
+    toast("Saved "+g.n+" sections as a zip — post them in order");
+  }).catch(function(){ toast("Something went wrong packing the zip"); });
+}
+
+/* ============================================================
+   Interaction: drag / pinch / wheel on the preview
+   ============================================================ */
+var pointers=new Map(), pinchDist=0, lastX=0,lastY=0, dragging=false;
+glCanvas.addEventListener("pointerdown",function(e){
+  glCanvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (pointers.size===1){ dragging=true; lastX=e.clientX; lastY=e.clientY; state.yawVel=state.pitchVel=0; }
+  if (pointers.size===2){
+    var pts=[...pointers.values()];
+    pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  }
+});
+glCanvas.addEventListener("pointermove",function(e){
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (pointers.size===2){
+    var pts=[...pointers.values()];
+    var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if (pinchDist>0) applyZoom(d/pinchDist);
+    pinchDist=d; return;
+  }
+  if (!dragging) return;
+  var dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+  var rect=glCanvas.getBoundingClientRect();
+  if (state.mode==="tiny"){
+    state.tinyRot=((state.tinyRot + dx*0.25 + 540)%360)-180;
+    state.tinyZoom=clamp(state.tinyZoom*(1+dy*0.002),0.35,2.4);
+    syncTinyControls();
+  } else {
+    var k=2.4/rect.height;
+    state.yaw   += dx*k*0.55;
+    state.pitch  = clamp(state.pitch + dy*k*0.55,-1.45,1.45);
+    state.yawVel=dx*k*0.55; state.pitchVel=dy*k*0.55;
+  }
+  renderGL();
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if (pointers.size<2) pinchDist=0;
+  if (pointers.size===0) dragging=false;
+}
+glCanvas.addEventListener("pointerup",endPointer);
+glCanvas.addEventListener("pointercancel",endPointer);
+glCanvas.addEventListener("wheel",function(e){
+  e.preventDefault();
+  applyZoom(Math.exp(-e.deltaY*0.0012));
+},{passive:false});
+function applyZoom(f){
+  if (state.mode==="tiny"){ state.tinyZoom=clamp(state.tinyZoom*f,0.35,2.4); syncTinyControls(); }
+  else { state.sphereZoom=clamp(state.sphereZoom*f,0.4,2.2); syncSphereControls(); }
+  renderGL();
+}
+
+/* animation loop: inertia + auto-rotate */
+var lastT=performance.now();
+function tick(now){
+  requestAnimationFrame(tick);
+  var dt=Math.min(50,now-lastT); lastT=now;
+  if (state.mode==="ig" || document.hidden) return;
+  var moved=false;
+  if (state.autorotate && state.mode==="sphere" && !dragging){
+    state.yaw+=dt*0.00016; moved=true;
+  }
+  if (!dragging && (Math.abs(state.yawVel)>0.00004 || Math.abs(state.pitchVel)>0.00004)){
+    state.yaw+=state.yawVel; state.pitch=clamp(state.pitch+state.pitchVel,-1.45,1.45);
+    state.yawVel*=0.94; state.pitchVel*=0.94; moved=true;
+  }
+  if (moved) renderGL();
+}
+requestAnimationFrame(tick);
+
+/* ============================================================
+   Controls wiring
+   ============================================================ */
+var TIPS={
+  sphere:"<b>Inside</b> is the 360 look-around — drag to explore, then snapshot the view you like. <b>Globe</b> wraps the whole photo around a ball. If the view runs out at the edges, your photo covers less than 360° — set <b>Photo coverage</b> to match.",
+  tiny:"The bottom of your panorama becomes the center of the planet and the sky wraps around it. Works best when the bottom edge is ground, sand or water and the top is sky. <b>Horizon shift</b> moves where land meets sky.",
+  ig:"Sections are cut left to right so they swipe as one continuous panorama in a carousel. A little <b>overlap</b> hides any misalignment. Download all, then post in numbered order."
+};
+var HINTS={
+  sphere:"Drag to look around · scroll or pinch to zoom",
+  tiny:"Drag sideways to spin · drag up/down or pinch to resize",
+  ig:""
+};
+
+function setMode(mode){
+  state.mode=mode;
+  document.querySelectorAll(".tab").forEach(function(t){
+    t.setAttribute("aria-selected", t.dataset.mode===mode ? "true":"false");
+  });
+  $("panel-sphere").classList.toggle("hidden",mode!=="sphere");
+  $("panel-tiny").classList.toggle("hidden",mode!=="tiny");
+  $("panel-ig").classList.toggle("hidden",mode!=="ig");
+  $("stage").classList.toggle("ig",mode==="ig");
+  $("hint").textContent=HINTS[mode];
+  $("modeTip").innerHTML=TIPS[mode];
+  $("downloadBtn").textContent = mode==="ig" ? "Download all sections (.zip)"
+    : mode==="tiny" ? "Download tiny world" : "Download snapshot";
+  if (mode==="ig") refreshIG(); else sizePreview();
+}
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click",function(){ setMode(t.dataset.mode); });
+});
+
+function segWire(id,fn){
+  var el=$(id);
+  el.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      el.querySelectorAll("button").forEach(function(o){ o.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true"); fn(b.dataset.v);
+    });
+  });
+}
+segWire("sphereView",function(v){
+  state.sphereView=v;
+  $("coverageRow").classList.toggle("hidden",v==="outside");
+  $("bgRow").classList.toggle("hidden",v!=="outside");
+  $("hint").textContent = v==="outside" ? "Drag to spin the globe · scroll or pinch to zoom" : HINTS.sphere;
+  renderGL();
+});
+segWire("igAspect",function(v){ state.igAspect=parseFloat(v); refreshIG(); });
+segWire("formatSeg",function(v){
+  state.format=v;
+  if (v==="jpg" && state.bg===3) toast("JPG can't be transparent — the background will export dark");
+});
+
+function slider(id,fn){ $(id).addEventListener("input",function(e){ fn(parseFloat(e.target.value)); }); }
+slider("shift",function(v){ state.shift=v; updateOutputs(); renderGL(); refreshIG(); });
+slider("straighten",function(v){ state.straighten=v; updateOutputs(); renderGL(); refreshIG(); });
+slider("coverage",function(v){ state.coverage=v; updateOutputs(); renderGL(); });
+slider("sphereZoom",function(v){ state.sphereZoom=v/100; updateOutputs(); renderGL(); });
+slider("tinyZoom",function(v){ state.tinyZoom=v/100; updateOutputs(); renderGL(); });
+slider("tinyRot",function(v){ state.tinyRot=v; updateOutputs(); renderGL(); });
+slider("igCount",function(v){ state.igCount=Math.round(v); updateOutputs(); refreshIG(); });
+slider("igOverlap",function(v){ state.igOverlap=v/100; updateOutputs(); refreshIG(); });
+slider("igZoom",function(v){ state.igZoom=v/100; updateOutputs(); refreshIG(); });
+slider("igPan",function(v){ state.igPan=v/100; updateOutputs(); refreshIG(); });
+
+$("seam").addEventListener("change",function(e){ state.seam=e.target.checked; rebuildSource(); renderGL(); refreshIG(); });
+$("autorotate").addEventListener("change",function(e){ state.autorotate=e.target.checked; });
+$("tinyInvert").addEventListener("change",function(e){
+  state.tinyInvert=e.target.checked;
+  $("downloadBtn").textContent=e.target.checked?"Download tiny tunnel":"Download tiny world";
+  renderGL();
+});
+$("bgSelect").addEventListener("change",function(e){
+  state.bg=parseInt(e.target.value,10);
+  $("stage").style.background = state.bg===3
+    ? "repeating-conic-gradient(#3a4653 0% 25%, #232e39 0% 50%) 0 0/28px 28px" : "";
+  renderGL();
+});
+$("sizePreset").addEventListener("change",function(e){ state.sizePreset=parseInt(e.target.value,10); });
+
+function resetSphere(){
+  state.yaw=0; state.pitch=0; state.yawVel=state.pitchVel=0; state.sphereZoom=1;
+  syncSphereControls(); renderGL();
+}
+function resetTiny(){
+  state.tinyZoom=1; state.tinyRot=0; state.tinyInvert=false;
+  $("tinyInvert").checked=false; syncTinyControls(); renderGL();
+}
+$("sphereReset").addEventListener("click",resetSphere);
+$("tinyReset").addEventListener("click",function(){ resetTiny(); $("downloadBtn").textContent="Download tiny world"; });
+
+function syncSphereControls(){ $("sphereZoom").value=Math.round(state.sphereZoom*100); updateOutputs(); }
+function syncTinyControls(){
+  $("tinyZoom").value=Math.round(state.tinyZoom*100);
+  $("tinyRot").value=Math.round(state.tinyRot);
+  updateOutputs();
+}
+function updateOutputs(){
+  $("shiftOut").textContent=(state.shift>0?"+":"")+Math.round(state.shift);
+  $("straightenOut").textContent=state.straighten.toFixed(1).replace(/\.0$/,"")+"°";
+  $("coverageOut").textContent=Math.round(state.coverage)+"°";
+  $("sphereZoomOut").textContent=Math.round(state.sphereZoom*100)+"%";
+  $("tinyZoomOut").textContent=Math.round(state.tinyZoom*100)+"%";
+  $("tinyRotOut").textContent=Math.round(state.tinyRot)+"°";
+  $("igCountOut").textContent=state.igCount;
+  $("igOverlapOut").textContent=Math.round(state.igOverlap*100)+"%";
+  $("igZoomOut").textContent=Math.round(state.igZoom*100)+"%";
+  $("igPanOut").textContent=state.igPan===0.5?"center":Math.round(state.igPan*100)+"%";
+}
+
+$("downloadBtn").addEventListener("click",function(){
+  if (!sourceCanvas) return;
+  if (state.mode==="ig") exportAllSlices(); else exportGL();
+});
+
+/* ---------- file picking, drag & drop, paste ---------- */
+$("chooseBtn").addEventListener("click",function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change",function(e){
+  loadFile(e.target.files[0]); e.target.value="";
+});
+$("sampleBtn").addEventListener("click",function(){
+  setSource(makeSample(),"Sample coastline");
+  state.yaw=-0.85; renderGL();
+  toast("Sample loaded — or drop in your own panorama");
+});
+var dragDepth=0;
+window.addEventListener("dragenter",function(e){ e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+window.addEventListener("dragleave",function(){ if (--dragDepth<=0){ dragDepth=0; document.body.classList.remove("dragging"); } });
+window.addEventListener("dragover",function(e){ e.preventDefault(); });
+window.addEventListener("drop",function(e){
+  e.preventDefault(); dragDepth=0; document.body.classList.remove("dragging");
+  if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+window.addEventListener("paste",function(e){
+  var items=(e.clipboardData||{}).items||[];
+  for (var i=0;i<items.length;i++){
+    if (/^image\//.test(items[i].type)){ loadFile(items[i].getAsFile()); break; }
+  }
+});
+
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },3200);
+}
+
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){ if (state.mode==="ig") refreshIG(); else sizePreview(); },120);
+});
+
+/* ---------- go ---------- */
+setSource(makeSample(),"Sample coastline");
+state.yaw=-0.85;
+setMode("sphere");
+sizePreview();
+})();
+</script>
+</body>
+</html>
