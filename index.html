@@ -8,18 +8,18 @@
 <title>Panorama Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
 <style>
   :root{
-    --bg:#e9edef; --panel:#ffffff; --panel2:#f2f5f6; --ink:#16202a; --muted:#5d6d7a;
-    --line:#d5dde2; --accent:#e85d3d; --accent-ink:#ffffff; --teal:#0e8f83;
-    --stage:#0d1319; --chip:#eef3f5; --shadow:0 18px 44px rgba(18,32,44,.16);
-    --radius:16px;
+    --bg:#050911; --panel:#0a1424; --panel2:#0d1a30; --ink:#e6f6ff; --muted:#8fb8cc;
+    --line:rgba(0,240,255,.28); --accent:#ffaa00; --accent-ink:#0a1424; --teal:#00f0ff;
+    --stage:#02060d; --chip:#0d1a30; --shadow:0 18px 44px rgba(18,32,44,.16);
+    --radius:2px;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0d1218; --panel:#151d26; --panel2:#1a242f; --ink:#edf3f6; --muted:#93a5b3;
-      --line:#27333f; --accent:#ff7350; --teal:#2dd4bf; --chip:#1d2833;
+      --bg:#050911; --panel:#0a1424; --panel2:#0d1a30; --ink:#e6f6ff; --muted:#8fb8cc;
+      --line:rgba(0,240,255,.28); --accent:#ffaa00; --teal:#00f0ff; --chip:#0d1a30;
       --shadow:0 18px 44px rgba(0,0,0,.45);
     }
   }
@@ -27,7 +27,7 @@
   html,body{margin:0}
   body{
     background:var(--bg); color:var(--ink);
-    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-family:"Rajdhani",system-ui,-apple-system,"Segoe UI",sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     -webkit-font-smoothing:antialiased;
   }
@@ -48,7 +48,7 @@
   .fileinfo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto;min-width:0}
   .fileinfo .name{font-weight:700;font-size:14px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip{
-    font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--chip);
+    font-family:"Share Tech Mono",monospace;font-size:12px;background:var(--chip);
     border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap;
   }
   .chip.good{color:var(--teal);border-color:var(--teal)}
@@ -97,13 +97,13 @@
   #igPanel{display:none;padding:14px}
   .stage.ig #igPanel{display:block}
   .ig-overview-label{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 6px;letter-spacing:.02em}
-  #igOverview{width:100%;display:block;border-radius:10px;background:#0d1319}
+  #igOverview{width:100%;display:block;border-radius:10px;background:#02060d}
   .ig-thumbs{display:grid;gap:8px;margin-top:12px}
-  .ig-thumb{position:relative;border-radius:10px;overflow:hidden;background:#0d1319;border:1px solid var(--line);padding:0;display:block;width:100%}
+  .ig-thumb{position:relative;border-radius:10px;overflow:hidden;background:#02060d;border:1px solid var(--line);padding:0;display:block;width:100%}
   .ig-thumb img{width:100%;height:100%;display:block;object-fit:cover}
   .ig-thumb .num{
     position:absolute;left:6px;top:6px;background:rgba(8,13,18,.7);color:#fff;border-radius:999px;
-    font-family:"IBM Plex Mono",monospace;font-size:12px;padding:3px 9px;pointer-events:none;
+    font-family:"Share Tech Mono",monospace;font-size:12px;padding:3px 9px;pointer-events:none;
   }
   .ig-thumb .dl{
     position:absolute;right:6px;bottom:6px;background:rgba(8,13,18,.7);color:#fff;border-radius:999px;
@@ -118,7 +118,7 @@
   .row{margin:12px 0 2px}
   .row:first-of-type{margin-top:6px}
   .row label{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600;margin-bottom:2px}
-  .row label output{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);font-weight:400}
+  .row label output{font-family:"Share Tech Mono",monospace;font-size:12.5px;color:var(--muted);font-weight:400}
   input[type="range"]{width:100%;height:36px;accent-color:var(--accent);margin:0;cursor:pointer}
   .seg{display:grid;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;margin-top:8px}
   .seg button{border:0;background:transparent;border-radius:8px;font-weight:700;font-size:13.5px;color:var(--muted);padding:7px 4px;min-height:38px}
@@ -156,8 +156,25 @@
     border-radius:999px;padding:11px 20px;box-shadow:var(--shadow);z-index:50;transition:transform .25s;max-width:92vw;text-align:center;
   }
   #toast.show{transform:translate(-50%,0)}
+
+/* ===== SiOV theme (native) ===== */
+:root{--siov-bg:#050911;--siov-panel:#0a1424;--siov-panel2:#0d1a30;--siov-cyan:#00f0ff;--siov-orange:#ffaa00;--siov-ink:#e6f6ff;--siov-mut:#8fb8cc;--siov-line:rgba(0,240,255,.28)}
+body{background-color:#050911;background-image:linear-gradient(rgba(0,240,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.045) 1px,transparent 1px),radial-gradient(1000px 520px at 85% -10%,rgba(0,240,255,.10),transparent 60%),linear-gradient(180deg,#081a33,#050911 340px);background-size:28px 28px,28px 28px,auto,auto;color:#e6f6ff;font-family:"Rajdhani",system-ui,sans-serif}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,rgba(0,240,255,.025) 0 1px,transparent 1px 3px)}
+h1,h2,h3,header h1,.stage-head h1{font-family:"Orbitron","Rajdhani",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+h1 span,h2{color:#00f0ff}
+header,.topbar{border-bottom:1px solid rgba(0,240,255,.28)}
+button,.btn,select,label.btn{font-family:"Rajdhani",sans-serif;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#0d1a30;color:#e6f6ff;border:1px solid rgba(0,240,255,.4);border-radius:2px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+button:hover,.btn:hover{border-color:#00f0ff;box-shadow:0 0 12px rgba(0,240,255,.25)}
+button.on,button.primary,.btn.primary,.tab[aria-selected="true"]{background:#ffaa00;color:#1a1000;border-color:#ffaa00;font-weight:700}
+.btn.aqua{background:#00f0ff;color:#00222a;border-color:#00f0ff}
+.card,.stage,.panel,.swatch,.harm .card,.tabs{border:1px solid rgba(0,240,255,.28);border-radius:2px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.chip,.tag,#status,#stats,.meta .sub{font-family:"Share Tech Mono",monospace}
+input[type=range]{accent-color:#00f0ff}
+:focus-visible{outline:2px solid #00f0ff;outline-offset:2px}
+::selection{background:rgba(0,240,255,.35)}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"></head>
 <body>
 <div class="app">
 
