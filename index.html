@@ -55,7 +55,7 @@
 
   /* ---------- tabs ---------- */
   .tabs{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--panel);
+    display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--panel);
     border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px;
   }
   .tab{
@@ -80,6 +80,26 @@
   #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
   #gl:active{cursor:grabbing}
   .stage.ig #gl{display:none}
+  .stage.stitch{aspect-ratio:auto;touch-action:auto;user-select:auto;-webkit-user-select:auto;background:var(--panel)}
+  .stage.stitch #gl{display:none}
+  .stage.stitch .hint{display:none}
+  #stitchPanel{display:none;padding:14px}
+  .stage.stitch #stitchPanel{display:block}
+  #stitchPreview{width:100%;display:block;border-radius:10px;background:#02060d;min-height:120px}
+  .stitch-thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .stitch-thumbs figure{margin:0;width:calc(20% - 7px);min-width:56px}
+  .stitch-thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:8px;border:1px solid var(--line)}
+  .stitch-thumbs figcaption{font-size:11px;color:var(--muted);text-align:center;margin-top:3px;font-family:"Share Tech Mono",monospace}
+  #stitchStatus{font-size:13.5px;color:var(--muted);line-height:1.55;margin:10px 2px 0;white-space:pre-line}
+  #stitchStatus b{color:var(--ink)}
+  #menuBtn{display:none}
+  @media (max-width:920px){
+    #menuBtn{display:inline-flex;position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:10px;z-index:60;
+      width:48px;height:48px;min-height:48px;align-items:center;justify-content:center;font-size:20px;padding:0}
+    body .side{display:none}
+    body.ui-open .side{display:flex}
+    .app{padding-top:64px}
+  }
   .hint{
     position:absolute;left:12px;bottom:12px;z-index:3;pointer-events:none;
     background:rgba(8,13,18,.62);color:#e8f0f4;border-radius:999px;padding:6px 12px;
@@ -160,7 +180,6 @@
 /* ===== SiOV theme (native) ===== */
 :root{--siov-bg:#050911;--siov-panel:#0a1424;--siov-panel2:#0d1a30;--siov-cyan:#00f0ff;--siov-orange:#ffaa00;--siov-ink:#e6f6ff;--siov-mut:#8fb8cc;--siov-line:rgba(0,240,255,.28)}
 body{background-color:#050911;background-image:linear-gradient(rgba(0,240,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.045) 1px,transparent 1px),radial-gradient(1000px 520px at 85% -10%,rgba(0,240,255,.10),transparent 60%),linear-gradient(180deg,#081a33,#050911 340px);background-size:28px 28px,28px 28px,auto,auto;color:#e6f6ff;font-family:"Rajdhani",system-ui,sans-serif}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,rgba(0,240,255,.025) 0 1px,transparent 1px 3px)}
 h1,h2,h3,header h1,.stage-head h1{font-family:"Orbitron","Rajdhani",sans-serif;text-transform:uppercase;letter-spacing:.06em}
 h1 span,h2{color:#00f0ff}
 header,.topbar{border-bottom:1px solid rgba(0,240,255,.28)}
@@ -177,6 +196,7 @@ input[type=range]{accent-color:#00f0ff}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"></head>
 <body>
 <div class="app">
+  <button id="menuBtn" type="button" aria-label="Toggle options" aria-expanded="false">☰</button>
 
   <div class="topbar">
     <button class="btn primary" id="chooseBtn" type="button">
@@ -205,6 +225,10 @@ input[type=range]{accent-color:#00f0ff}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="14" rx="1.5"/><rect x="17" y="5" width="4" height="14" rx="1.5"/></svg>
       Instagram
     </button>
+    <button class="tab" role="tab" id="tab-stitch" aria-selected="false" data-mode="stitch" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="9" height="12" rx="1.5"/><rect x="13" y="6" width="9" height="12" rx="1.5"/><path d="M11 9v6M13 9v6" stroke-dasharray="2 2"/></svg>
+      Stitch
+    </button>
   </div>
 
   <div class="workspace">
@@ -214,6 +238,12 @@ input[type=range]{accent-color:#00f0ff}
         <p class="ig-overview-label">Where the sections fall on your panorama</p>
         <canvas id="igOverview" height="120"></canvas>
         <div class="ig-thumbs" id="igThumbs"></div>
+      </div>
+      <div id="stitchPanel">
+        <p class="ig-overview-label">Stitched panorama preview</p>
+        <canvas id="stitchPreview" height="160"></canvas>
+        <div class="stitch-thumbs" id="stitchThumbs"></div>
+        <p id="stitchStatus">Pick 2–5 overlapping photos, left to right, shot turning on the spot. Overlap each pair by roughly a third.</p>
       </div>
       <div class="hint" id="hint">Drag to look around · scroll or pinch to zoom</div>
       <div class="dropveil">Drop your panorama to open it</div>
@@ -310,6 +340,33 @@ input[type=range]{accent-color:#00f0ff}
           <label for="igPan">Start position <output id="igPanOut">center</output></label>
           <input type="range" id="igPan" min="0" max="100" step="1" value="50">
         </div>
+      </div>
+
+      <!-- stitch controls -->
+      <div class="card hidden" id="panel-stitch">
+        <h2>Stitch photos</h2>
+        <p class="sub">Hugin-style, in your browser: corner matching finds the overlap, then a feather blend joins them. Turn on the spot between shots — walking breaks the match, same as Hugin.</p>
+        <div class="btnrow" style="margin-top:0">
+          <button class="btn primary" id="stitchChoose" type="button">Choose 2–5 photos</button>
+        </div>
+        <input type="file" id="stitchInput" accept="image/*" multiple class="hidden" aria-label="Choose overlapping photos">
+        <div class="btnrow">
+          <button class="btn" id="stitchSample" type="button">Try sample</button>
+          <button class="btn" id="stitchReverse" type="button">Reverse order</button>
+        </div>
+        <div class="row">
+          <label for="stitchFeather">Blend width <output id="stitchFeatherOut">60%</output></label>
+          <input type="range" id="stitchFeather" min="10" max="100" step="5" value="60">
+        </div>
+        <div class="switchrow">
+          <span class="lab">Match exposure<small>Levels brightness across the joins.</small></span>
+          <span class="switch"><input type="checkbox" id="stitchExposure" checked aria-label="Match exposure"><span class="track"></span></span>
+        </div>
+        <button class="btn primary download" id="stitchRun" type="button">Align &amp; stitch</button>
+        <div class="btnrow">
+          <button class="btn" id="stitchUse" type="button">Use in Sphere / Tiny / IG</button>
+        </div>
+        <p class="tip">Download below exports the stitched panorama at full resolution. Photos never leave your device.</p>
       </div>
 
       <!-- export -->
@@ -906,6 +963,363 @@ function exportAllSlices(){
 }
 
 /* ============================================================
+   Stitch: Hugin-style joining of overlapping photos.
+   Own implementation: Harris corners -> patch descriptors ->
+   mutual matching -> RANSAC translation vote -> feather blend.
+   Translation only (no homography / lens model): honest limit
+   vs desktop Hugin, fine for turn-on-the-spot panoramas.
+   ============================================================ */
+var stitchItems = [];       // [{canvas,name}]
+var stitchedCanvas = null;  // full-res result
+var stitchInfo = [];
+
+function graySmall(canvas, maxW){
+  var scale = Math.min(1, maxW/canvas.width);
+  var w = Math.max(8,Math.round(canvas.width*scale)), h = Math.max(8,Math.round(canvas.height*scale));
+  var c = makeCanvas(w,h), x = c.getContext("2d",{willReadFrequently:true});
+  x.drawImage(canvas,0,0,w,h);
+  var d = x.getImageData(0,0,w,h).data, g = new Float32Array(w*h);
+  for (var i=0;i<w*h;i++) g[i] = 0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+  return {w:w,h:h,g:g,scale:scale};
+}
+
+function harrisCorners(im, maxPts){
+  var w=im.w,h=im.h,g=im.g;
+  var ix=new Float32Array(w*h), iy=new Float32Array(w*h);
+  for (var y=1;y<h-1;y++) for (var x=1;x<w-1;x++){
+    var i=y*w+x;
+    ix[i]=(g[i+1]-g[i-1])*0.5; iy[i]=(g[i+w]-g[i-w])*0.5;
+  }
+  // structure tensor, 5x5 box sum via two passes
+  var A=new Float32Array(w*h),B=new Float32Array(w*h),C=new Float32Array(w*h);
+  for (var j=0;j<w*h;j++){ A[j]=ix[j]*ix[j]; B[j]=ix[j]*iy[j]; C[j]=iy[j]*iy[j]; }
+  function box(src){
+    var tmp=new Float32Array(w*h), out=new Float32Array(w*h), r=2, xx,yy,k,s;
+    for (yy=0;yy<h;yy++) for (xx=0;xx<w;xx++){ s=0;
+      for (k=-r;k<=r;k++) s+=src[yy*w+clamp(xx+k,0,w-1)];
+      tmp[yy*w+xx]=s; }
+    for (yy=0;yy<h;yy++) for (xx=0;xx<w;xx++){ s=0;
+      for (k=-r;k<=r;k++) s+=tmp[clamp(yy+k,0,h-1)*w+xx];
+      out[yy*w+xx]=s; }
+    return out;
+  }
+  A=box(A); B=box(B); C=box(C);
+  var resp=new Float32Array(w*h), cand=[];
+  for (var y2=12;y2<h-12;y2++) for (var x2=12;x2<w-12;x2++){
+    var i2=y2*w+x2, det=A[i2]*C[i2]-B[i2]*B[i2], tr=A[i2]+C[i2];
+    var R=det-0.04*tr*tr; resp[i2]=R;
+    if (R>1e6) cand.push(i2);
+  }
+  cand.sort(function(a,b){ return resp[b]-resp[a]; });
+  var pts=[], taken=new Uint8Array(w*h);
+  for (var n=0;n<cand.length && pts.length<maxPts;n++){
+    var ci=cand[n], cx=ci%w, cy=(ci/w)|0;
+    if (taken[ci]) continue;
+    // non-max suppression 9x9
+    var isMax=true;
+    for (var dy=-4;dy<=4 && isMax;dy++) for (var dx=-4;dx<=4;dx++){
+      if (resp[(cy+dy)*w+cx+dx] > resp[ci]){ isMax=false; break; }
+    }
+    if (!isMax) continue;
+    pts.push({x:cx,y:cy});
+    for (var ty=-6;ty<=6;ty++) for (var tx=-6;tx<=6;tx++)
+      taken[clamp(cy+ty,0,h-1)*w+clamp(cx+tx,0,w-1)]=1;
+  }
+  return pts;
+}
+
+function describe(im, pts){
+  var w=im.w,g=im.g,out=[];
+  pts.forEach(function(p){
+    var d=[],mean=0;
+    for (var oy=-10;oy<=10;oy+=2) for (var ox=-10;ox<=10;ox+=2){
+      var v=g[(p.y+oy)*w+p.x+ox]; d.push(v); mean+=v;
+    }
+    mean/=d.length;
+    var norm=0;
+    for (var i=0;i<d.length;i++){ d[i]-=mean; norm+=d[i]*d[i]; }
+    norm=Math.sqrt(norm)||1;
+    for (var j=0;j<d.length;j++) d[j]/=norm;
+    out.push({x:p.x,y:p.y,d:d});
+  });
+  return out;
+}
+
+function matchDescriptors(A,B){
+  function best(a,list){
+    var b1=1e9,b2=1e9,bi=-1;
+    for (var i=0;i<list.length;i++){
+      var s=0, da=a.d, db=list[i].d;
+      for (var k=0;k<da.length;k++){ var diff=da[k]-db[k]; s+=diff*diff; if (s>=b2) break; }
+      if (s<b1){ b2=b1; b1=s; bi=i; } else if (s<b2){ b2=s; }
+    }
+    return {i:bi,d1:b1,d2:b2};
+  }
+  var back=B.map(function(b){ return best(b,A).i; });
+  var matches=[];
+  A.forEach(function(a,ai){
+    var m=best(a,B);
+    if (m.i>=0 && m.d1 < 0.64*m.d2 && back[m.i]===ai)
+      matches.push({ax:a.x,ay:a.y,bx:B[m.i].x,by:B[m.i].y});
+  });
+  return matches;
+}
+
+function median(arr){ var a=arr.slice().sort(function(x,y){return x-y;});
+  return a.length? a[(a.length/2)|0] : 0; }
+
+/* Translation of B relative to A (full-res px), or null. */
+function alignPair(aCanvas,bCanvas){
+  var ga=graySmall(aCanvas,640), gb=graySmall(bCanvas,640);
+  var A=describe(ga,harrisCorners(ga,420)), B=describe(gb,harrisCorners(gb,420));
+  var matches=matchDescriptors(A,B);
+  var votes={};
+  matches.forEach(function(m){
+    var dx=m.ax/ga.scale - m.bx/gb.scale, dy=m.ay/ga.scale - m.by/gb.scale;
+    if (dx < aCanvas.width*0.06 || dx > aCanvas.width*0.94) return;
+    if (Math.abs(dy) > aCanvas.height*0.28) return;
+    var key=Math.round(dx/6)+","+Math.round(dy/6);
+    (votes[key]=votes[key]||[]).push({dx:dx,dy:dy});
+  });
+  var bestKey=null,bestN=0;
+  Object.keys(votes).forEach(function(k){ if (votes[k].length>bestN){ bestN=votes[k].length; bestKey=k; } });
+  if (bestKey && bestN>=6){
+    var inl=votes[bestKey];
+    return {dx:median(inl.map(function(v){return v.dx;})),
+            dy:median(inl.map(function(v){return v.dy;})),
+            inliers:bestN, matches:matches.length, method:"corners"};
+  }
+  return alignBySearch(aCanvas,bCanvas,matches.length);
+}
+
+/* Fallback: coarse-to-fine SAD search on gradients (smooth scenes). */
+function alignBySearch(aCanvas,bCanvas,nMatches){
+  var ga=graySmall(aCanvas,320), gb=graySmall(bCanvas,320);
+  function grad(im){ var o=new Float32Array(im.w*im.h);
+    for (var y=1;y<im.h-1;y++) for (var x=1;x<im.w-1;x++){ var i=y*im.w+x;
+      o[i]=Math.abs(im.g[i+1]-im.g[i-1])+Math.abs(im.g[i+im.w]-im.g[i-im.w]); }
+    return o; }
+  var A=grad(ga), B=grad(gb), W=Math.min(ga.w,gb.w), H=Math.min(ga.h,gb.h);
+  function score(dx,dy){
+    var s=0,n=0;
+    for (var y=4;y<H-4;y+=3){ var by=y-dy; if (by<4||by>=H-4) continue;
+      for (var x=dx+4;x<W-4;x+=3){ s+=Math.abs(A[y*ga.w+x]-B[by*gb.w+(x-dx)]); n++; } }
+    return n>200 ? s/n : 1e9;
+  }
+  var best={dx:0,dy:0,s:1e9};
+  for (var dx=Math.round(W*0.15);dx<W*0.88;dx+=4)
+    for (var dy=-Math.round(H*0.14);dy<=H*0.14;dy+=4){
+      var sc=score(dx,dy); if (sc<best.s) best={dx:dx,dy:dy,s:sc};
+    }
+  for (var r=3;r>=1;r--){
+    var improved=true;
+    while (improved){ improved=false;
+      [[r,0],[-r,0],[0,r],[0,-r]].forEach(function(o){
+        var sc=score(best.dx+o[0],best.dy+o[1]);
+        if (sc<best.s){ best={dx:best.dx+o[0],dy:best.dy+o[1],s:sc}; improved=true; }
+      });
+    }
+  }
+  if (best.s>26) return null;   // no believable overlap
+  var k=aCanvas.width/ga.w;
+  return {dx:best.dx*k, dy:best.dy*(aCanvas.height/ga.h),
+          inliers:0, matches:nMatches||0, method:"search"};
+}
+
+function overlapMean(canvas,x0,x1,y0,y1){
+  var g=graySmall(canvas,320), s=g.scale;
+  var a=clamp(Math.round(x0*s),0,g.w-1), b=clamp(Math.round(x1*s),a+1,g.w);
+  var ya=clamp(Math.round((y0||0)*s),0,g.h-1), yb=clamp(Math.round((y1||canvas.height)*s),ya+1,g.h);
+  var sum=0,n=0;
+  for (var y=ya;y<yb;y+=2) for (var x=a;x<b;x+=2){ sum+=g.g[y*g.w+x]; n++; }
+  return n? sum/n : 128;
+}
+
+function runStitch(){
+  var status=$("stitchStatus");
+  if (stitchItems.length<2){ toast("Choose at least 2 overlapping photos first"); return; }
+  status.textContent="Aligning…";
+  // let the status paint before the heavy matching
+  setTimeout(function(){
+    var pos=[{x:0,y:0}], info=[], ok=true;
+    for (var i=1;i<stitchItems.length;i++){
+      var a=alignPair(stitchItems[i-1].canvas, stitchItems[i].canvas);
+      if (!a){ ok=false;
+        info.push("Photo "+i+" → "+(i+1)+": no overlap found. Check order and overlap, then retry.");
+        break;
+      }
+      pos.push({x:pos[i-1].x+a.dx, y:pos[i-1].y+a.dy});
+      var ov=Math.round(100*(1-a.dx/stitchItems[i-1].canvas.width));
+      info.push("Photo "+i+" → "+(i+1)+": overlap "+ov+"%, "+
+        (a.method==="corners" ? a.inliers+" matching points" : "matched by search")+
+        ", vertical shift "+Math.round(a.dy)+" px");
+    }
+    stitchInfo=info;
+    if (!ok){ status.textContent=info.join("\n"); stitchedCanvas=null; return; }
+
+    var minY=Math.min.apply(null,pos.map(function(p){return p.y;}));
+    var W=0,H=0;
+    stitchItems.forEach(function(it,i){
+      W=Math.max(W,pos[i].x+it.canvas.width);
+      H=Math.max(H,pos[i].y-minY+it.canvas.height);
+    });
+    var capScale=Math.min(1,16384/W,Math.sqrt(50e6/(W*H)));
+    var outW=Math.round(W*capScale), outH=Math.round(H*capScale);
+    var out=makeCanvas(outW,outH), octx=out.getContext("2d");
+    octx.fillStyle="#0d1319"; octx.fillRect(0,0,outW,outH);
+    var featherFrac=parseInt($("stitchFeather").value,10)/100;
+    var gains=[1];
+    stitchItems.forEach(function(it,i){
+      if (i===0) return;
+      if (!$("stitchExposure").checked){ gains.push(1); return; }
+      var dx=pos[i].x-pos[i-1].x, dy=pos[i].y-pos[i-1].y;
+      var yTop=Math.max(0,dy), yBot=Math.min(stitchItems[i-1].canvas.height,dy+it.canvas.height);
+      var prevMean=overlapMean(stitchItems[i-1].canvas,dx,stitchItems[i-1].canvas.width,yTop,yBot);
+      var thisMean=overlapMean(it.canvas,0,stitchItems[i-1].canvas.width-dx,yTop-dy,yBot-dy);
+      gains.push(clamp(gains[i-1]*prevMean/Math.max(1,thisMean),0.88,1.14));
+    });
+    stitchItems.forEach(function(it,i){
+      var w=Math.round(it.canvas.width*capScale), h=Math.round(it.canvas.height*capScale);
+      var tmp=makeCanvas(w,h), t=tmp.getContext("2d");
+      try{ t.filter="brightness("+gains[i].toFixed(3)+")"; }catch(e){}
+      t.drawImage(it.canvas,0,0,w,h);
+      try{ t.filter="none"; }catch(e){}
+      // feather mask across overlap zones
+      var leftOv = i>0 ? (pos[i-1].x+stitchItems[i-1].canvas.width-pos[i].x)*capScale : 0;
+      var rightOv = i<stitchItems.length-1 ?
+        (pos[i].x+it.canvas.width-pos[i+1].x)*capScale : 0;
+      var lf=clamp(leftOv*featherFrac,0,w), rf=clamp(rightOv*featherFrac,0,w);
+      if (lf>1 || rf>1){
+        t.globalCompositeOperation="destination-in";
+        var grad=t.createLinearGradient(0,0,w,0);
+        grad.addColorStop(0, lf>1?"rgba(0,0,0,0)":"rgba(0,0,0,1)");
+        if (lf>1) grad.addColorStop(clamp(lf/w,0,1),"rgba(0,0,0,1)");
+        if (rf>1) grad.addColorStop(clamp(1-rf/w,0,1),"rgba(0,0,0,1)");
+        grad.addColorStop(1, rf>1?"rgba(0,0,0,0)":"rgba(0,0,0,1)");
+        t.fillStyle=grad; t.fillRect(0,0,w,h);
+      }
+      octx.drawImage(tmp,Math.round(pos[i].x*capScale),Math.round((pos[i].y-minY)*capScale));
+    });
+    stitchedCanvas=out;
+    drawStitchPreview();
+    status.innerHTML="<b>Stitched: "+outW+" × "+outH+"</b> ("+(outW*outH/1e6).toFixed(1)+" MP)"+
+      (capScale<1?" — capped for browser memory":"")+"\n"+info.join("\n");
+    toast("Stitched "+outW+" × "+outH+" — download or use in the other tools");
+  },30);
+}
+
+function drawStitchPreview(){
+  var pv=$("stitchPreview"), stageW=$("stage").clientWidth-28;
+  if (!stitchedCanvas){ pv.width=Math.max(280,stageW); pv.height=160; return; }
+  var w=Math.max(280,stageW), h=clamp(w*stitchedCanvas.height/stitchedCanvas.width,70,420);
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  pv.width=w*dpr; pv.height=h*dpr; pv.style.height=h+"px";
+  var x=pv.getContext("2d");
+  x.fillStyle="#02060d"; x.fillRect(0,0,pv.width,pv.height);
+  var s=Math.min(pv.width/stitchedCanvas.width,pv.height/stitchedCanvas.height);
+  x.drawImage(stitchedCanvas,(pv.width-stitchedCanvas.width*s)/2,
+              (pv.height-stitchedCanvas.height*s)/2,
+              stitchedCanvas.width*s,stitchedCanvas.height*s);
+}
+
+function renderStitchThumbs(){
+  var wrap=$("stitchThumbs"); wrap.innerHTML="";
+  stitchItems.forEach(function(it,i){
+    var fig=document.createElement("figure");
+    var img=document.createElement("img"); img.alt=it.name;
+    var c=makeCanvas(220,Math.round(220*it.canvas.height/it.canvas.width));
+    c.getContext("2d").drawImage(it.canvas,0,0,c.width,c.height);
+    c.toBlob(function(b){ if (b) img.src=URL.createObjectURL(b); },"image/jpeg",0.8);
+    var cap=document.createElement("figcaption");
+    cap.textContent=(i+1)+". "+it.canvas.width+"×"+it.canvas.height;
+    fig.appendChild(img); fig.appendChild(cap); wrap.appendChild(fig);
+  });
+}
+
+function loadStitchFiles(fileList){
+  var files=[].slice.call(fileList).filter(function(f){ return /^image\//.test(f.type); }).slice(0,5);
+  if (files.length<2){ toast("Pick 2–5 overlapping photos"); return; }
+  $("stitchStatus").textContent="Loading "+files.length+" photos…";
+  var jobs=files.map(function(file){
+    return new Promise(function(resolve){
+      var done=function(bmp,w,h){
+        var scale=Math.min(1,6000/Math.max(w,h));
+        var c=makeCanvas(w*scale,h*scale);
+        c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+        resolve({canvas:c,name:file.name});
+      };
+      if (window.createImageBitmap){
+        try{ createImageBitmap(file,{imageOrientation:"from-image"})
+          .then(function(bm){ done(bm,bm.width,bm.height); })
+          .catch(function(){ loadViaImg(file,done); });
+        }catch(e){ loadViaImg(file,done); }
+      } else loadViaImg(file,done);
+    });
+  });
+  Promise.all(jobs).then(function(items){
+    stitchItems=items; stitchedCanvas=null;
+    renderStitchThumbs(); drawStitchPreview();
+    $("stitchStatus").textContent=items.length+" photos loaded, left to right. Tap Align & stitch.";
+    runStitch();
+  });
+}
+
+function stitchSample(){
+  var wide=makeSample();   // 3600x1800 painted coastline
+  var cuts=[[150,240],[1050,262],[1950,238]];
+  stitchItems=cuts.map(function(cut,i){
+    var c=makeCanvas(1300,1250);
+    c.getContext("2d").drawImage(wide,cut[0],cut[1],1300,1250,0,0,1300,1250);
+    return {canvas:c,name:"sample-"+(i+1)+".jpg"};
+  });
+  stitchedCanvas=null;
+  renderStitchThumbs(); drawStitchPreview();
+  runStitch();
+}
+
+function exportStitched(){
+  if (!stitchedCanvas){ toast("Stitch some photos first"); return; }
+  canvasBlob(stitchedCanvas).then(function(blob){
+    if (blob){ downloadBlob(blob,"stitched-panorama."+ext());
+      toast("Saved "+stitchedCanvas.width+" × "+stitchedCanvas.height+" "+ext().toUpperCase()); }
+  });
+}
+
+$("stitchChoose").addEventListener("click",function(){ $("stitchInput").click(); });
+$("stitchInput").addEventListener("change",function(e){
+  loadStitchFiles(e.target.files); e.target.value="";
+});
+$("stitchSample").addEventListener("click",stitchSample);
+$("stitchReverse").addEventListener("click",function(){
+  stitchItems.reverse(); renderStitchThumbs();
+  if (stitchItems.length>=2) runStitch();
+});
+$("stitchRun").addEventListener("click",runStitch);
+$("stitchFeather").addEventListener("input",function(e){
+  $("stitchFeatherOut").textContent=e.target.value+"%";
+});
+$("stitchFeather").addEventListener("change",function(){
+  if (stitchedCanvas) runStitch();
+});
+$("stitchExposure").addEventListener("change",function(){
+  if (stitchedCanvas) runStitch();
+});
+$("stitchUse").addEventListener("click",function(){
+  if (!stitchedCanvas){ toast("Stitch some photos first"); return; }
+  var maxDim=Math.min(8192,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):4096);
+  var scale=Math.min(1,maxDim/Math.max(stitchedCanvas.width,stitchedCanvas.height));
+  var c=stitchedCanvas;
+  if (scale<1){ c=makeCanvas(stitchedCanvas.width*scale,stitchedCanvas.height*scale);
+    c.getContext("2d").drawImage(stitchedCanvas,0,0,c.width,c.height); }
+  setSource(c,"stitched-panorama.jpg");
+  setMode("sphere");
+  toast("Stitched panorama loaded — try Tiny world and Instagram too");
+});
+window.__panoStitch={alignPair:alignPair,runStitch:runStitch,
+  get items(){return stitchItems;}, get result(){return stitchedCanvas;}};
+
+
+/* ============================================================
    Interaction: drag / pinch / wheel on the preview
    ============================================================ */
 var pointers=new Map(), pinchDist=0, lastX=0,lastY=0, dragging=false;
@@ -964,7 +1378,7 @@ var lastT=performance.now();
 function tick(now){
   requestAnimationFrame(tick);
   var dt=Math.min(50,now-lastT); lastT=now;
-  if (state.mode==="ig" || document.hidden) return;
+  if (state.mode==="ig" || state.mode==="stitch" || document.hidden) return;
   var moved=false;
   if (state.autorotate && state.mode==="sphere" && !dragging){
     state.yaw+=dt*0.00016; moved=true;
@@ -983,12 +1397,14 @@ requestAnimationFrame(tick);
 var TIPS={
   sphere:"<b>Inside</b> is the 360 look-around — drag to explore, then snapshot the view you like. <b>Globe</b> wraps the whole photo around a ball. If the view runs out at the edges, your photo covers less than 360° — set <b>Photo coverage</b> to match.",
   tiny:"The bottom of your panorama becomes the center of the planet and the sky wraps around it. Works best when the bottom edge is ground, sand or water and the top is sky. <b>Horizon shift</b> moves where land meets sky.",
+  stitch:"<b>Stitch</b> joins 2–5 overlapping photos into one panorama, then <b>Use in Sphere / Tiny / IG</b> feeds it into the other tools. It aligns by translation only — no lens correction or perspective warp like desktop Hugin — so keep the horizon level and turn on the spot.",
   ig:"Sections are cut left to right so they swipe as one continuous panorama in a carousel. A little <b>overlap</b> hides any misalignment. Download all, then post in numbered order."
 };
 var HINTS={
   sphere:"Drag to look around · scroll or pinch to zoom",
   tiny:"Drag sideways to spin · drag up/down or pinch to resize",
-  ig:""
+  ig:"",
+  stitch:""
 };
 
 function setMode(mode){
@@ -999,12 +1415,15 @@ function setMode(mode){
   $("panel-sphere").classList.toggle("hidden",mode!=="sphere");
   $("panel-tiny").classList.toggle("hidden",mode!=="tiny");
   $("panel-ig").classList.toggle("hidden",mode!=="ig");
+  $("panel-stitch").classList.toggle("hidden",mode!=="stitch");
   $("stage").classList.toggle("ig",mode==="ig");
+  $("stage").classList.toggle("stitch",mode==="stitch");
   $("hint").textContent=HINTS[mode];
   $("modeTip").innerHTML=TIPS[mode];
   $("downloadBtn").textContent = mode==="ig" ? "Download all sections (.zip)"
+    : mode==="stitch" ? "Download stitched panorama (full res)"
     : mode==="tiny" ? "Download tiny world" : "Download snapshot";
-  if (mode==="ig") refreshIG(); else sizePreview();
+  if (mode==="ig") refreshIG(); else if (mode!=="stitch") sizePreview();
 }
 document.querySelectorAll(".tab").forEach(function(t){
   t.addEventListener("click",function(){ setMode(t.dataset.mode); });
@@ -1091,7 +1510,9 @@ function updateOutputs(){
 
 $("downloadBtn").addEventListener("click",function(){
   if (!sourceCanvas) return;
-  if (state.mode==="ig") exportAllSlices(); else exportGL();
+  if (state.mode==="ig") exportAllSlices();
+  else if (state.mode==="stitch") exportStitched();
+  else exportGL();
 });
 
 /* ---------- file picking, drag & drop, paste ---------- */
@@ -1110,7 +1531,8 @@ window.addEventListener("dragleave",function(){ if (--dragDepth<=0){ dragDepth=0
 window.addEventListener("dragover",function(e){ e.preventDefault(); });
 window.addEventListener("drop",function(e){
   e.preventDefault(); dragDepth=0; document.body.classList.remove("dragging");
-  if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer.files.length>1){ setMode("stitch"); loadStitchFiles(e.dataTransfer.files); }
+  else if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
 });
 window.addEventListener("paste",function(e){
   var items=(e.clipboardData||{}).items||[];
@@ -1129,7 +1551,12 @@ function toast(msg){
 var resizeTimer=null;
 window.addEventListener("resize",function(){
   clearTimeout(resizeTimer);
-  resizeTimer=setTimeout(function(){ if (state.mode==="ig") refreshIG(); else sizePreview(); },120);
+  resizeTimer=setTimeout(function(){ if (state.mode==="ig") refreshIG(); else if (state.mode!=="stitch") sizePreview(); },120);
+});
+
+$("menuBtn").addEventListener("click",function(){
+  var open=document.body.classList.toggle("ui-open");
+  this.setAttribute("aria-expanded",open); this.textContent=open?"✕":"☰";
 });
 
 /* ---------- go ---------- */
@@ -1137,6 +1564,12 @@ setSource(makeSample(),"Sample coastline");
 state.yaw=-0.85;
 setMode("sphere");
 sizePreview();
+if (/[?&]stitchtest=1/.test(location.search)){
+  setMode("stitch"); stitchSample();
+  var iv=setInterval(function(){ if (stitchedCanvas){ clearInterval(iv);
+    document.body.dataset.stitchtest = stitchedCanvas.width+"x"+stitchedCanvas.height;
+    document.title = "STITCHTEST " + document.body.dataset.stitchtest; } },200);
+}
 })();
 </script>
 </body>
